@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEGABUNDO</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --surface: #14161b;
+      --surface-2: #1c1f26;
+      --text: #f3f1ec;
+      --muted: #a4a9b6;
+      --accent: #d9483b;
+      --border: rgba(255, 255, 255, 0.1);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Nyitóképernyő (Splash) */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 24px;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #splash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #splash img {
+      width: min(320px, 72vw);
+      height: auto;
+      display: block;
+    }
+
+    .enter-btn {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 24px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .enter-btn:hover {
+      border-color: var(--accent);
+      background: rgba(217, 72, 59, 0.12);
+    }
+
+    /* Fejléc */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(12, 13, 16, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      background: var(--surface);
+    }
+
+    .lang-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Főtartalom & kártyarács */
+    main {
+      flex: 1;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 28px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .cover-btn {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: none;
+      background: var(--surface-2);
+      cursor: pointer;
+      aspect-ratio: 2 / 3;
+      overflow: hidden;
+    }
+
+    .cover-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .cover-btn:hover img {
+      transform: scale(1.02);
+    }
+
+    .card-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .detail-trigger {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .detail-trigger:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Részletablak (Modal) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 780px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: minmax(210px, 280px) 1fr;
+      position: relative;
+    }
+
+    @media (max-width: 640px) {
+      .modal {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .modal-cover {
+      background: var(--surface-2);
+    }
+
+    .modal-cover img {
+      width: 100%;
+      height: 100%;
+      max-height: 440px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .modal-content {
+      padding: 24px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      padding-right: 32px;
+    }
+
+    .modal-details {
+      color: var(--text);
+      font-size: 0.96rem;
+      white-space: pre-line;
+    }
+
+    .modal-details.empty {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      border-color: var(--accent);
+    }
+
+    /* Lábléc */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    footer a {
+      color: var(--text);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+    }
+
+    footer a:hover {
+      border-bottom-color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <!-- Nyitóképernyő -->
+  <div id="splash" role="dialog" aria-label="Vegabundo">
+    <img src="logo_piros_alul_v2.svg" alt="Vegabundo" />
+    <button id="enterBtn" class="enter-btn" type="button">Enter</button>
+  </div>
+
+  <!-- Fejléc -->
+  <header>
+    <div class="header-inner">
+      <button id="brandBtn" class="brand-btn" type="button" title="Splash">VEGABUNDO</button>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-btn active" data-lang="en" type="button">EN</button>
+        <button class="lang-btn" data-lang="es" type="button">ES</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Művek rácsa -->
+  <main>
+    <div id="booksGrid" class="grid"></div>
+  </main>
+
+  <!-- Részletablak -->
+  <div id="modalBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button id="closeModalBtn" class="close-btn" type="button" aria-label="Close">&times;</button>
+      <div class="modal-cover">
+        <img id="modalCover" src="" alt="" />
+      </div>
+      <div class="modal-content">
+        <h2 id="modalTitle" class="modal-title"></h2>
+        <div id="modalDetails" class="modal-details"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lábléc -->
+  <footer>
+    <div class="footer-inner">
+      <span>&copy; Vegabundo</span>
+      <a href="mailto:vegabundo@protonmail.com">vegabundo@protonmail.com</a>
+    </div>
+  </footer>
+
+  <script>
+    /* =====================================================================
+       ITT SZERKESZTHETED A MŰVEKET:
+       - Új műhöz másold be egy új objektumot a tömbbe.
+       - A 'details' mezőbe bármikor beírhatod a részleteket (többsoros is lehet).
+       ===================================================================== */
+    const BOOKS = [
+      {
+        id: "collective",
+        en: {
+          title: "The Collective",
+          cover: "Collective.png",
+          details: ""
+        },
+        es: {
+          title: "El Colectivo",
+          cover: "Collectivo.png",
+          details: ""
+        }
+      },
+      {
+        id: "impostor",
+        en: {
+          title: "The Lucky Impostor",
+          cover: "The Lucky Impostor.png",
+          details: ""
+        },
+        es: {
+          title: "El Impostor Afortunado",
+          cover: "El Impostor Afortunado.png",
+          details: ""
+        }
+      },
+      {
+        id: "uncertainty",
+        en: {
+          title: "Uncertainty",
+          cover: "Uncertainty.png",
+          details: ""
+        },
+        es: {
+          title: "Incertidumbre",
+          cover: "Incertidumbre.png",
+          details: ""
+        }
+      }
+    ];
+
+    const UI_TEXT = {
+      en: {
+        enter: "Enter",
+        detailsBtn: "Details",
+        emptyDetails: "Details coming soon."
+      },
+      es: {
+        enter: "Entrar",
+        detailsBtn: "Detalles",
+        emptyDetails: "Detalles próximamente."
+      }
+    };
+
+    let currentLang = "en";
+    let activeBookId = null;
+
+    const splashEl = document.getElementById("splash");
+    const enterBtn = document.getElementById("enterBtn");
+    const brandBtn = document.getElementById("brandBtn");
+    const langBtns = document.querySelectorAll(".lang-btn");
+    const booksGrid = document.getElementById("booksGrid");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const modalCover = document.getElementById("modalCover");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalDetails = document.getElementById("modalDetails");
+
+    function hideSplash() {
+      splashEl.classList.add("hidden");
+    }
+
+    function showSplash() {
+      splashEl.classList.remove("hidden");
+    }
+
+    enterBtn.addEventListener("click", hideSplash);
+    splashEl.addEventListener("click", (e) => {
+      if (e.target === splashEl) hideSplash();
+    });
+    brandBtn.addEventListener("click", showSplash);
+
+    function renderGrid() {
+      const ui = UI_TEXT[currentLang];
+      enterBtn.textContent = ui.enter;
+      document.documentElement.lang = currentLang;
+
+      booksGrid.innerHTML = "";
+
+      BOOKS.forEach((book) => {
+        const data = book[currentLang];
+
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const coverBtn = document.createElement("button");
+        coverBtn.type = "button";
+        coverBtn.className = "cover-btn";
+        coverBtn.setAttribute("aria-label", data.title);
+        coverBtn.addEventListener("click", () => openModal(book.id));
+
+        const img = document.createElement("img");
+        img.src = encodeURI(data.cover);
+        img.alt = data.title;
+        coverBtn.appendChild(img);
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const titleEl = document.createElement("h2");
+        titleEl.className = "card-title";
+        titleEl.textContent = data.title;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "detail-trigger";
+        btn.textContent = ui.detailsBtn;
+        btn.addEventListener("click", () => openModal(book.id));
+
+        body.appendChild(titleEl);
+        body.appendChild(btn);
+
+        card.appendChild(coverBtn);
+        card.appendChild(body);
+        booksGrid.appendChild(card);
+      });
+
+      if (activeBookId) {
+        updateModalContent(activeBookId);
+      }
+    }
+
+    function updateModalContent(bookId) {
+      const book = BOOKS.find((b) => b.id === bookId);
+      if (!book) return;
+
+      const data = book[currentLang];
+      const ui = UI_TEXT[currentLang];
+
+      modalCover.src = encodeURI(data.cover);
+      modalCover.alt = data.title;
+      modalTitle.textContent = data.title;
+
+      if (data.details && data.details.trim().length > 0) {
+        modalDetails.textContent = data.details;
+        modalDetails.classList.remove("empty");
+      } else {
+        modalDetails.textContent = ui.emptyDetails;
+        modalDetails.classList.add("empty");
+      }
+    }
+
+    function openModal(bookId) {
+      activeBookId = bookId;
+      updateModalContent(bookId);
+      modalBackdrop.classList.add("open");
+      modalBackdrop.setAttribute("aria-hidden", "false");
+    }
+
+    function closeModal() {
+      activeBookId = null;
+      modalBackdrop.classList.remove("open");
+      modalBackdrop.setAttribute("aria-hidden", "true");
+    }
+
+    closeModalBtn.addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && activeBookId) closeModal();
+    });
+
+    langBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentLang = btn.dataset.lang;
+        langBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        renderGrid();
+      });
+    });
+
+    renderGrid();
+  </script>
+</body>
+</html>
