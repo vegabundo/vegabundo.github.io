@@ -398,7 +398,7 @@
     <div style="text-align: left" class="sender-form-field" data-sender-form-id="2c469a5af40b5c25CV1"></div>
   </div>
   <div data-lang-panel="es">
-    <!-- ide az ES Signup div-je -->
+    <div style="text-align: left" class="sender-form-field" data-sender-form-id="e70314eef369793cVNr"></div>
   </div>
 </section>
   <!-- Lábléc -->
@@ -588,16 +588,23 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && activeBookId) closeModal();
     });
+function syncNewsletterLang(lang) {
+  document.querySelectorAll("[data-lang-panel]").forEach((el) => {
+    el.style.display = el.dataset.langPanel === lang ? "" : "none";
+  });
+}
 
-    langBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentLang = btn.dataset.lang;
-        langBtns.forEach((b) => b.classList.toggle("active", b === btn));
-        renderGrid();
-      });
-    });
-
+langBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    currentLang = btn.dataset.lang;
+    langBtns.forEach((b) => b.classList.toggle("active", b === btn));
     renderGrid();
+    syncNewsletterLang(currentLang);
+  });
+});
+
+renderGrid();
+syncNewsletterLang(currentLang);
   </script>
 </body>
 </html>
